@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linux Mint 22.3 “Zena” por dentro</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6ee;--card:#fff;--ink:#14231a;--mut:#4d6556;--mint:#2e9e4f;--acc:#0b6b2c;--term:#0d1a12;--ti:#9dffb5;--line:#cfe2d3;--a:#2e9e4f;--b:#e0a526;--c:#3b82c4;--d:#c4503b;--e:#8a5cc4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b120e;--card:#121d16;--ink:#e4f3e8;--mut:#8aa994;--mint:#87cf3e;--acc:#87cf3e;--term:#060c08;--line:#223528}}
+:root[data-theme="dark"]{--bg:#0b120e;--card:#121d16;--ink:#e4f3e8;--mut:#8aa994;--mint:#87cf3e;--acc:#87cf3e;--term:#060c08;--line:#223528}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+.m,code{font-family:'JetBrains Mono',ui-monospace,monospace}
+#bg{position:fixed;inset:0;z-index:-1;opacity:.18;pointer-events:none}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:4px;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+nav a{color:var(--mut);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:99px;white-space:nowrap}nav a:hover{background:var(--card);color:var(--acc)}
+nav b{color:var(--acc);margin-right:8px;white-space:nowrap}#tg{margin-left:auto}
+.hero,section{max-width:920px;margin:auto;padding:36px 20px}.hero{padding-top:64px}
+.hero h1{font-size:clamp(34px,7vw,64px);line-height:1.05;margin:0 0 14px;font-weight:800}
+.hero h1 span{background:linear-gradient(90deg,var(--mint),#3be0a1,var(--mint));background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 4s linear infinite}@keyframes sh{to{background-position:200%}}
+.hero p,.lead{color:var(--mut)}.hero p{max-width:640px;font-size:18px}
+.tag{display:inline-block;background:var(--term);color:var(--ti);padding:6px 12px;border-radius:8px;font-size:13px;margin:0 6px 10px 0}
+h2{font-size:28px;margin:0 0 4px}h2 small{display:block;color:var(--mint);font:700 13px 'JetBrains Mono',monospace;letter-spacing:.08em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}button{cursor:pointer}
+button.p,button.on{background:var(--mint);color:#06210f;border-color:transparent;font-weight:600}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.stat{color:var(--mut);font-size:14px;margin:8px 0 0}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s,box-shadow .3s}.rv.in{opacity:1;transform:none}.card.in:hover{transform:translateY(-3px);box-shadow:0 10px 28px color-mix(in srgb,var(--mint) 22%,transparent)}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+.pill{display:inline-block;min-width:46px;text-align:center;padding:8px 12px;margin:0 6px 6px 0;border:1px solid var(--line);border-radius:10px;font:700 15px 'JetBrains Mono',monospace;color:var(--mut)}.pill.on{background:var(--mint);color:#06210f;border-color:transparent;transform:scale(1.12)}
+.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}.pr input{width:60px}.pr label{font-size:13px;color:var(--mut)}
+.gantt{position:relative;display:flex;min-height:44px;border-radius:8px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.gantt div{display:flex;align-items:center;justify-content:center;color:#fff;font:700 12px 'JetBrains Mono',monospace;animation:gr .35s both}@keyframes gr{from{opacity:0;transform:scaleY(.2)}}
+.gantt .ph{position:absolute;top:0;bottom:0;left:0;width:3px;background:var(--ink);box-shadow:0 0 12px var(--mint);animation:mv linear forwards;flex:none}@keyframes mv{to{left:calc(100% - 3px)}}
+.bits{display:flex;flex-wrap:wrap;gap:6px}.bits div{border-radius:8px;padding:8px 10px;text-align:center;font:12px 'JetBrains Mono',monospace;color:#fff;min-width:78px}.bits b{display:block;font-size:11px;opacity:.9}
+.pg{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:10px 0}.pg span{height:34px;border-radius:5px;border:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center;font:700 11px 'JetBrains Mono',monospace;color:#fff}
+.steps{display:flex;gap:6px;margin:8px 0}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--mint)}
+.box{border:1px dashed var(--line);border-radius:10px;padding:10px;text-align:center;font-size:13px}.box.on{border:1px solid var(--mint);background:color-mix(in srgb,var(--mint) 14%,transparent)}.box.x{border-color:var(--d);color:var(--d)}
+.term{background:var(--term);color:var(--ti);border-radius:12px;font:13px/1.5 'JetBrains Mono',monospace;overflow:hidden;border:1px solid var(--line)}.term .bar{background:#1d2b22;padding:6px 12px;color:#8aa994;font-size:12px}
+#out{padding:12px;height:260px;overflow:auto;white-space:pre-wrap}.term form{display:flex;padding:0 12px 12px;gap:8px}.term input{flex:1;background:transparent;border:0;color:var(--ti);font:inherit;outline:0;padding:0}
+.tree div{padding:3px 8px;border-radius:6px;cursor:pointer;font:14px 'JetBrains Mono',monospace}.tree div:hover,.tree .s{background:color-mix(in srgb,var(--mint) 16%,transparent)}
+.perm{display:grid;grid-template-columns:auto repeat(3,1fr);gap:6px 14px;align-items:center;font-size:14px}.big{font:800 32px 'JetBrains Mono',monospace;color:var(--mint)}
+.q button{display:block;width:100%;text-align:left;margin:6px 0}.q .ok{background:var(--mint);color:#06210f}.q .no{background:var(--d);color:#fff}
+#boot{position:fixed;inset:0;z-index:100;background:var(--term);color:var(--ti);font:14px/1.7 'JetBrains Mono',monospace;padding:28px;white-space:pre;transition:opacity .6s;cursor:pointer;animation:bo .5s 6s forwards}#boot.off{opacity:0;pointer-events:none}@keyframes bo{to{opacity:0;visibility:hidden;pointer-events:none}}
+@keyframes fl{to{transform:translateY(110vh)}}footer{text-align:center;color:var(--mut);padding:36px 20px;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas><div id="boot"></div>
+<nav><b class="m">$ zena</b><a href="#hist">Histórico</a><a href="#cpu">Processos</a><a href="#mem">Memória</a><a href="#arq">Arquivos</a><a href="#tools">Ferramentas</a><a href="#cmd">Roteiro</a><a href="#quiz">Quiz</a><button id="tg" title="Tema">◐</button></nav>
+
+<header class="hero">
+<span class="tag m">Linux Mint 22.3 “Zena”</span><span class="tag m">Cinnamon</span><span class="tag m">Ubuntu 24.04 LTS</span><span class="tag m">kernel 6.14</span>
+<h1>Linux Mint <span>por dentro</span></h1>
+<p>Companheiro interativo do artigo “Análise Arquitetural e Funcionamento do Sistema Operacional Linux Mint” (UFC). A ideia central do estudo: quase tudo é do kernel e da base Ubuntu; a identidade do Mint está na integração e nas decisões de política.</p>
+<p class="stat">Estudo bibliográfico e documental, sem medições. Os simuladores são modelos didáticos, não resultados experimentais.</p>
+<p><button class="p" onclick="boom()">$ sudo surpresa</button></p>
+</header>
+
+<section id="hist"><h2><small>01 · SEÇÃO 2</small>Histórico e características</h2><p class="lead">Criado em 2006 por Clement Lefebvre, com a premissa de ser elegante, moderno e confortável.</p>
+<div class="g"><div class="card"><b class="m">2006</b><br>Versão 1.0 “Ada”. Depois a base migra para o Ubuntu e inclui codecs e drivers que outras distros evitavam.</div>
+<div class="card"><b class="m">2010</b><br>Surge o LMDE, baseado direto no Debian, garantia de autonomia caso o Ubuntu mude o rumo.</div>
+<div class="card"><b class="m">Ciclo LTS</b><br>A edição principal segue as versões de longo suporte do Ubuntu, com atualizações pontuais entre lançamentos.</div>
+<div class="card"><b class="m">22.3 “Zena”</b><br>Edição Cinnamon, base Ubuntu 24.04 LTS, kernel 6.14 via HWE. É a versão estudada.</div></div>
+<div class="card" style="margin-top:12px"><div class="row" id="de"><button class="p" data-k="0">Cinnamon</button><button data-k="1">MATE</button><button data-k="2">Xfce</button></div><p id="dt" style="margin:0"></p></div></section>
+
+<section id="cpu"><h2><small>02 · SEÇÃO 3</small>Gerência de processos</h2><p class="lead">No kernel, processos e threads são <i>tasks</i> (<code>task_struct</code>). Experimente os estados e o escalonador.</p>
+<div class="card"><b>Estados de uma task</b><div id="sp" style="margin-top:8px"></div><p id="sd" class="m" style="margin:4px 0"></p><p id="sm" class="stat"></p><div class="row" id="ev"></div></div>
+<div class="card" style="margin-top:12px"><b>Escalonador</b> <span class="stat">EEVDF (padrão desde o kernel 6.6, no lugar do CFS): entre as tarefas <i>elegíveis</i>, escolhe a de menor prazo virtual. Modelo simplificado; nice vai de −20 a +19.</span>
+<div class="pr" id="pr" style="margin-top:10px"></div>
+<div class="row"><select id="alg"><option value="fcfs">FCFS</option><option value="rr">Round Robin (q=2)</option><option value="ee" selected>EEVDF simplificado</option></select><button class="p" id="run">Simular</button><button id="ap">+ tarefa</button><button id="rp">− tarefa</button></div>
+<div class="gantt" id="g"></div><div class="stat m" id="st"></div></div></section>
+
+<section id="mem"><h2><small>03 · SEÇÃO 4</small>Gerenciamento de memória</h2><p class="lead">Em x86-64, paginação de 4 níveis e páginas de 4 KiB: 48 bits virtuais = 4 índices de 9 bits + deslocamento de 12 bits.</p>
+<div class="card"><b>Tradução de endereço virtual</b><div class="row" style="margin-top:8px"><input id="va" class="m" value="0x00007F3A5C12E4A8" size="20"><button class="p" id="go">Traduzir</button><button id="rv">Aleatório</button></div><div class="bits" id="bt"></div><p class="stat">O kernel abstrai até 5 níveis (PGD, P4D, PUD, PMD, PTE). Com 4 níveis o P4D é omitido. A MMU percorre as tabelas e a TLB guarda traduções recentes.</p></div>
+<div class="card" style="margin-top:12px"><b>Buddy System e fragmentação externa</b><span class="stat"> 32 páginas livres de início. Aloque blocos de 2<sup>n</sup> páginas e clique num bloco para liberar.</span>
+<div class="row" style="margin-top:8px"><button data-n="1">alocar 1</button><button data-n="2">alocar 2</button><button data-n="4">alocar 4</button><button data-n="8">alocar 8</button><button id="br">limpar</button></div><div class="pg" id="pg"></div><p class="stat m" id="bs"></p></div>
+<div class="two" style="margin-top:12px"><div class="card"><b>vm.swappiness</b> <span class="m" id="swv">60</span><br><input type="range" id="sw" min="0" max="200" value="60" style="width:100%"><p class="stat" id="swt"></p></div>
+<div class="card"><b>vm.overcommit_memory</b><div class="row" id="oc" style="margin:8px 0"><button data-k="0" class="p">0</button><button data-k="1">1</button><button data-k="2">2</button></div><p class="stat" id="ot"></p></div></div></section>
+
+<section id="arq"><h2><small>04 · SEÇÃO 5</small>Gerência de arquivos</h2><p class="lead">Uma única árvore a partir de <code>/</code>. O VFS dá a interface; o ext4 organiza o disco; o Page Cache e a camada de blocos intermediam.</p>
+<div class="card"><b>O caminho de um open()</b><div class="steps" id="vs"></div><p id="vt" style="min-height:48px;margin:6px 0"></p><div class="row"><button id="vp">← voltar</button><button class="p" id="vn">avançar →</button></div></div>
+<div class="card" style="margin-top:12px"><b>Escrita, Page Cache e queda de energia</b><div class="g" style="margin:10px 0" id="wb"></div><div class="row"><button class="p" id="w1">write()</button><button id="w2">writeback em segundo plano</button><button id="w3">fsync()</button><button id="w4">⚡ cortar energia</button><button id="w5">reiniciar</button></div><p class="stat" id="wt"></p></div>
+<div class="two" style="margin-top:12px"><div class="card"><b>Hierarquia (FHS)</b><div class="tree" id="tr"></div><p id="td" class="stat"></p></div>
+<div class="card"><b>Permissões POSIX</b><div class="perm" id="pm"></div><p class="m" id="pv" style="margin:12px 0 0"></p><div class="big" id="po"></div><p class="stat">Modos do journal no ext4: <code>data=ordered</code> é o padrão (só metadados no journal).</p></div></div></section>
+
+<section id="tools"><h2><small>05 · SEÇÃO 6</small>Ferramentas próprias</h2><p class="lead">O diferencial do Mint: ferramentas gráficas que coordenam mecanismos existentes (APT, rsync, ubuntu-drivers, rede).</p>
+<div class="card"><div class="row" id="tb"></div><p id="tt" style="margin:0"></p></div>
+<div class="card" style="margin-top:12px"><b>Qual modo do Timeshift?</b> <select id="fs"><option value="e">Instalação em ext4</option><option value="b">Btrfs com subvolumes @ e @home</option><option value="o">Btrfs sem esse layout</option></select><p class="stat" id="ts"></p></div>
+<div class="two" style="margin-top:12px"><div class="card"><b>Vantagens</b><br>Integração entre interface e administração · controle sobre atualizações · recuperação com Update Manager + Timeshift · compatibilidade com o ecossistema Ubuntu · ferramentas em repositórios públicos.</div><div class="card"><b>Limitações</b><br>Dependência da base Ubuntu · compatibilidade kernel × drivers (DKMS) · restrições do Timeshift e do Warpinator · parte das limitações é do ecossistema Linux, não só do Mint.</div></div></section>
+
+<section id="cmd"><h2><small>06 · ROTEIRO</small>Inspeção por comandos</h2><p class="lead">Roteiro conceitual do artigo. Este terminal não mostra saídas reais: ele explica o que cada comando permite observar. Experimente <code>help</code>.</p>
+<div class="term"><div class="bar">kill@mint:~ · heve@mint:~</div><div id="out"></div><form id="tf"><span>$</span><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="help · ↑ histórico · Tab completa"></form></div><div class="row" style="margin-top:10px" id="ch"></div></section>
+
+<section id="quiz"><h2><small>07</small>Quiz</h2><div class="card q" id="qz"></div></section>
+<footer>UFC · Sistemas Operacionais · Hevellyn Mesquita &amp; Antônio Kíldere Menezes<br>Sem medições: as conclusões do artigo pedem verificação experimental.</footer>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],root=document.documentElement;
+$('#tg').onclick=()=>{const d=matchMedia('(prefers-color-scheme: dark)').matches;root.dataset.theme=(root.dataset.theme||(d?'dark':'light'))==='dark'?'light':'dark'};
+const tabs=(sel,items,fn)=>{$$(sel+' button').forEach(b=>b.onclick=()=>{$$(sel+' button').forEach(x=>x.classList.toggle('p',x===b));fn(items[b.dataset.k])})};
+/* desktops */
+const DE=['Cinnamon: criado pelo Mint como fork do GNOME Shell. Barra inferior, menu tradicional, applets e desklets. É a edição analisada.','MATE: continuação do GNOME 2. Para hardware mais antigo ou quem prefere consumo enxuto de RAM.','Xfce: foco em leveza, desempenho e modularidade, para máquinas com poucos recursos.'];
+tabs('#de',DE,t=>$('#dt').textContent=t);$('#dt').textContent=DE[0];
+/* estados */
+const ST={R:'R · Executando ou pronto (TASK_RUNNING)',S:'S · Dormindo interrompível',D:'D · Dormindo ininterrompível (ignora sinais)',T:'T · Parado',Z:'Z · Zumbi (EXIT_ZOMBIE)'};
+const EV=[['Espera teclado ou rede','R','S'],['Evento ou sinal chega','S','R'],['Espera E/S crítica de disco','R','D'],['E/S concluída','D','R'],['Recebe SIGSTOP','R','T'],['Recebe SIGCONT','T','R'],['Termina, pai não chamou wait()','R','Z'],['Pai chama wait()','Z','X']];
+let cs='R';
+function drawSt(m){$('#sp').innerHTML=Object.keys(ST).map(k=>`<span class="pill ${k===cs?'on':''}">${k}</span>`).join('');$('#sd').textContent=cs?ST[cs]:'Entrada removida da tabela de processos';$('#sm').textContent=m||''}
+$('#ev').innerHTML=EV.map((e,i)=>`<button data-i="${i}">${e[0]}</button>`).join('')+'<button id="e0">reiniciar</button>';
+$('#ev').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='e0'){cs='R';return drawSt()}const v=EV[b.dataset.i];if(v[1]!==cs)return drawSt('Não se aplica ao estado atual.');cs=v[2]==='X'?null:v[2];drawSt()};drawSt();
+/* escalonador */
+const cols=['--a','--b','--c','--d','--e'],nm='ABCDE';let procs=[[6,0],[3,0],[8,-5],[4,5]];
+function drawPr(){$('#pr').innerHTML=procs.map((p,i)=>`<div class="card" style="padding:10px"><b style="color:var(${cols[i]})">T${nm[i]}</b><br><label>burst <input type="number" min="1" max="12" value="${p[0]}" data-i="${i}" data-k="0"></label><br><label>nice <input type="number" min="-20" max="19" value="${p[1]}" data-i="${i}" data-k="1"></label></div>`).join('');$$('#pr input').forEach(e=>e.onchange=()=>{procs[e.dataset.i][e.dataset.k]=+e.value;run()})}
+function sim(a){const rem=procs.map(p=>p[0]),fin=[],seg=[],w=procs.map(p=>1024/Math.pow(1.25,p[1])),vr=procs.map(()=>0);let t=0;
+const push=(i,d)=>{const l=seg[seg.length-1];if(l&&l.i===i)l.d+=d;else seg.push({i,d});t+=d;rem[i]-=d;if(!rem[i])fin[i]=t};
+if(a==='fcfs')rem.forEach((_,i)=>push(i,rem[i]));
+else if(a==='rr'){const q=rem.map((_,i)=>i);while(q.length){const i=q.shift(),d=Math.min(2,rem[i]);push(i,d);if(rem[i])q.push(i)}}
+else while(rem.some(r=>r>0)){const A=rem.map((r,i)=>r>0?i:-1).filter(i=>i>=0),V=A.reduce((s,i)=>s+vr[i]*w[i],0)/A.reduce((s,i)=>s+w[i],0),E=A.filter(i=>vr[i]<=V+1e-9);let b=E[0];E.forEach(i=>{if(vr[i]+3*1024/w[i]<vr[b]+3*1024/w[b])b=i});push(b,1);vr[b]+=1024/w[b]}
+return{seg,fin,t}}
+function run(){const r=sim($('#alg').value),g=$('#g');g.innerHTML='';let c=0;
+r.seg.forEach(s=>{const d=document.createElement('div');d.style.cssText=`flex:${s.d};background:var(${cols[s.i]});animation-delay:${c*160}ms`;c+=s.d;d.textContent=nm[s.i];g.appendChild(d)});
+const ph=document.createElement('div');ph.className='ph';ph.style.animationDuration=r.t*160+'ms';g.appendChild(ph);
+const av=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2);$('#st').textContent=`espera média: ${av(r.fin.map((f,i)=>f-procs[i][0]))} · retorno médio: ${av(r.fin)} · total: ${r.t} u.t.`}
+$('#run').onclick=run;$('#alg').onchange=run;$('#ap').onclick=()=>{if(procs.length<5){procs.push([4,0]);drawPr();run()}};$('#rp').onclick=()=>{if(procs.length>2){procs.pop();drawPr();run()}};drawPr();run();
+/* endereço */
+const PC=['--a','--b','--c','--d','--e','--mut'];
+function tr(){const raw=$('#va').value.trim();let a;try{a=BigInt(raw.startsWith('0x')?raw:'0x'+raw)}catch(e){$('#bt').textContent='Endereço inválido.';return}
+a&=(1n<<48n)-1n;const f=(h,l)=>Number((a>>BigInt(l))&((1n<<BigInt(h-l+1))-1n));
+const F=[['PGD',f(47,39),'--a'],['P4D',null,'--mut'],['PUD',f(38,30),'--b'],['PMD',f(29,21),'--c'],['PTE',f(20,12),'--d'],['offset',f(11,0),'--e']];
+$('#bt').innerHTML=F.map(x=>`<div style="background:var(${x[2]})"><b>${x[0]}</b>${x[1]===null?'omitido':x[1]}</div>`).join('')+`<div style="background:var(--term)"><b>endereço</b>0x${a.toString(16).toUpperCase().padStart(12,'0')}</div>`}
+$('#go').onclick=tr;$('#rv').onclick=()=>{$('#va').value='0x'+Array.from({length:12},()=>'0123456789ABCDEF'[Math.random()*16|0]).join('');tr()};tr();
+/* buddy */
+let bp,bid=0,bm='';const BC=['#2e9e4f','#e0a526','#3b82c4','#c4503b','#8a5cc4','#d6759a','#4aa8a8'];
+function bres(){bp=Array(32).fill(0);bm='';bd()}
+function bd(){$('#pg').innerHTML=bp.map((x,i)=>`<span data-i="${i}" style="background:${x?BC[x%7]:'transparent'}">${x?'':''}</span>`).join('');
+const fr=bp.filter(x=>!x).length;let mx=0;for(let n=32;n>=1&&!mx;n/=2)for(let s=0;s<32;s+=n)if(bp.slice(s,s+n).every(x=>!x)){mx=n;break}
+$('#bs').textContent=`${bm?bm+' · ':''}livres: ${fr} páginas · maior bloco livre: ${mx} páginas`}
+$$('[data-n]').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;for(let s=0;s<32;s+=n)if(bp.slice(s,s+n).every(x=>!x)){bid++;for(let k=s;k<s+n;k++)bp[k]=bid;bm='';return bd()}const fr=bp.filter(x=>!x).length;bm=fr>=n?`Falhou: há ${fr} livres, mas sem bloco contíguo de ${n} (fragmentação externa)`:'Sem memória livre suficiente';bd()});
+$('#pg').onclick=e=>{const i=e.target.dataset.i;if(i&&bp[i]){const id=bp[i];bp=bp.map(x=>x===id?0:x);bm='';bd()}};$('#br').onclick=bres;bres();
+/* swappiness e overcommit */
+const sw=()=>{const v=+$('#sw').value;$('#swv').textContent=v;$('#swt').textContent=(v===0?'0 não desativa a Swap. ':'')+'Influencia a preferência entre recuperar páginas de arquivo e páginas anônimas. Padrão 60; na série 6.14 a faixa é 0 a 200. O melhor valor depende de RAM, armazenamento e carga.'};$('#sw').oninput=sw;sw();
+const OC=['0 (heurística, padrão): o kernel recusa só reservas obviamente excessivas.','1 (sempre): todas as reservas são aceitas, haja memória ou não.','2 (estrita): reservas limitadas à swap mais uma fração da RAM (vm.overcommit_ratio).'];
+tabs('#oc',OC,t=>$('#ot').textContent=t);$('#ot').textContent=OC[0];
+/* VFS */
+const VS=['A aplicação chama open() com um caminho.','O VFS resolve o caminho no cache de dentries.','Se faltar um componente, cria o dentry e chama lookup() no inode do diretório pai (o ext4 carrega o inode do disco).','Com o dentry em mãos, aloca um file object com as operações extraídas do inode.','Chama o método de abertura do sistema de arquivos.','Insere o file object na tabela de descritores; o fd devolvido é o índice dessa tabela.'];let vi=0;
+function vd(){$('#vs').innerHTML=VS.map((_,i)=>`<i class="${i<=vi?'on':''}"></i>`).join('');$('#vt').textContent=`${vi+1}/${VS.length} · ${VS[vi]}`}
+$('#vn').onclick=()=>{vi=Math.min(vi+1,5);vd()};$('#vp').onclick=()=>{vi=Math.max(vi-1,0);vd()};vd();
+/* escrita */
+let W;const wr=()=>{W={d:0,k:0,l:0,m:'Estado inicial: nada escrito.'};wd()};
+function wd(){const b=(t,on,x)=>`<div class="box ${on?'on':''} ${x?'x':''}">${t}</div>`;$('#wb').innerHTML=b('Aplicação<br>'+(W.l?'dados perdidos':W.d||W.k?'write() retornou':'—'),W.d||W.k,W.l)+b('Page Cache<br>'+(W.d?'páginas sujas':'limpo'),W.d,W.l&&W.d)+b('Disco<br>'+(W.k?'dados gravados':'sem os dados'),W.k);$('#wt').textContent=W.m}
+$('#w1').onclick=()=>{W.d=1;W.l=0;W.m='write() retorna: os dados só estão no Page Cache (sujos). Com alocação atrasada, nem há blocos definidos ainda.';wd()};
+$('#w2').onclick=()=>{if(W.d){W.d=0;W.k=1;W.m='Os flusher threads gravam em segundo plano, conforme os parâmetros de writeback.'}wd()};
+$('#w3').onclick=()=>{if(W.d){W.d=0;W.k=1;W.m='fsync() só retorna quando o dispositivo informa que a transferência terminou.'}wd()};
+$('#w4').onclick=()=>{if(W.d){W.d=0;W.l=1;W.m='Queda de energia com páginas sujas: os dados se perdem. O journal protege a estrutura do ext4, não os dados da aplicação.'}else W.m=W.k?'Dados já estavam no disco: preservados.':'Nada a perder.';wd()};$('#w5').onclick=wr;wr();
+/* FHS */
+const D={'/boot':['Imagem do kernel, initramfs e gerenciador de boot','persistente'],'/etc':['Configuração da máquina, incluindo /etc/fstab','persistente'],'/home':['Diretórios pessoais','persistente'],'/usr':['Programas, bibliotecas e dados compartilháveis','persistente'],'/var':['Logs, filas e caches de pacotes','persistente'],'/dev':['Arquivos especiais de dispositivos','em memória (confirmar com findmnt)'],'/proc':['Interface do kernel: processos e parâmetros (ex.: /proc/meminfo)','virtual: não ocupa disco'],'/sys':['Interface do kernel: hardware e parâmetros','virtual: não ocupa disco']};
+$('#tr').innerHTML='<div>/</div>'+Object.keys(D).map(k=>`<div>├─ ${k}</div>`).join('');
+$$('#tr div').forEach((d,i)=>d.onclick=()=>{$$('#tr div').forEach(x=>x.classList.remove('s'));d.classList.add('s');const v=Object.values(D)[i-1];$('#td').textContent=i?v[0]+' · '+v[1]:'Raiz de uma única árvore; cada volume entra por um ponto de montagem.'});
+$('#pm').innerHTML='<span></span><b>dono</b><b>grupo</b><b>outros</b>'+['r','w','x'].map((l,r)=>`<span class="m">${l}</span>`+[0,1,2].map(g=>`<input type="checkbox" data-b="${g*3+r}" ${[0,1,3,6].includes(g*3+r)?'checked':''}>`).join('')).join('');
+function perm(){const c=$$('#pm input'),bt=(g,r)=>c.find(x=>+x.dataset.b===g*3+r).checked;let s='',o='';for(let g=0;g<3;g++){s+=(bt(g,0)?'r':'-')+(bt(g,1)?'w':'-')+(bt(g,2)?'x':'-');o+=bt(g,0)*4+bt(g,1)*2+bt(g,2)}$('#pv').textContent='-'+s;$('#po').textContent='chmod '+o}
+$$('#pm input').forEach(i=>i.onchange=perm);perm();
+/* ferramentas */
+const TL=[['Update Manager','Camada gráfica sobre o APT. Separa atualizações de software, segurança e kernel. O novo kernel é instalado ao lado dos antigos e o GRUB permite voltar a um anterior. Avisa quando a reinicialização é recomendada (22.3).'],['Timeshift','Snapshots do sistema (não dos dados pessoais, excluídos por padrão). Modos RSYNC (hard links) e BTRFS. Verifica o agendamento a cada hora. Só suporta GRUB2 e não substitui backup.'],['Drivers','O mintdrivers é a interface sobre o ubuntu-drivers. Drivers proprietários são recompilados por DKMS a cada kernel, então mantenha séries de kernel compatíveis.'],['Warpinator','Envia arquivos na mesma sub-rede. Transferência na porta TCP 42000 e autenticação na 42001. Código de grupo e modo seguro; isolamento de pastas com Landlock, Bubblewrap ou modo legado.']];
+$('#tb').innerHTML=TL.map((t,i)=>`<button data-k="${i}" ${i?'':'class="p"'}>${t[0]}</button>`).join('');tabs('#tb',TL,t=>$('#tt').textContent=t[1]);$('#tt').textContent=TL[0][1];
+const FS={e:'Modo aplicável: RSYNC (conclusão do artigo, a confirmar em cada máquina).',b:'O modo BTRFS é possível: usa snapshots nativos, rápidos e de baixo custo em disco.',o:'Modo BTRFS indisponível: exige o layout de subvolumes @ e @home. Resta o RSYNC, que funciona em qualquer sistema.'};
+$('#fs').onchange=()=>$('#ts').textContent=FS[$('#fs').value];$('#ts').textContent=FS.e;
+/* roteiro */
+const CMD={'uname -r':'Versão do kernel em execução. Para o Zena, espera-se a série 6.14.','uname -m':'Arquitetura da máquina (x86_64 em PCs comuns).','free -h':'Totais de RAM e Swap. Prefira a coluna available (MemAvailable): a coluna free pode ser baixa porque o kernel usa RAM como cache.','swapon --show':'Dispositivo ou arquivo de Swap, tamanho, uso e prioridade. Instalações padrão costumam usar /swapfile.','vmstat 1 5':'Evolução por segundo de memória livre, buffers/cache e atividade de Swap (colunas si e so).','cat /proc/meminfo':'Cached, Buffers, Dirty, Slab, SReclaimable, SUnreclaim, listas Active/Inactive, CommitLimit e Committed_AS.',ps:'Snapshot de processos; o estado aparece como R, S, D, T ou Z.',top:'Processos em tempo quase real, com estado, prioridade e nice.','ls -li':'Lista arquivos com o número do inode e as permissões POSIX.','df -h':'Espaço dos sistemas de arquivos montados.',lsblk:'Dispositivos de blocos e seus pontos de montagem.',findmnt:'Árvore de montagens ativas (lê /proc/self/mountinfo, fstab e mtab).','sysctl vm.swappiness':'Valor atual do swappiness (padrão 60).',zramctl:'Dispositivos zRAM, se existirem. Não presuma que estão habilitados.','systemctl status systemd-oomd':'Mostra se o serviço preventivo de OOM existe e está ativo. Não dá para presumir no Mint 22.3.','cat /sys/block/sda/queue/scheduler':'Escalonador de E/S do dispositivo; o ativo aparece entre colchetes.'};
+const out=$('#out'),say=t=>{out.textContent+=t+'\n';out.scrollTop=1e9},H=[];let hi=0;
+say('Roteiro de inspeção. Digite help ou use os botões. Aqui há explicações, não medições.');
+$('#ch').innerHTML=Object.keys(CMD).map(k=>`<button class="m" style="font-size:12px;padding:3px 8px">${k}</button>`).join('');
+function exec(c){c=c.trim().replace(/\s+/g,' ');say('$ '+c);if(c)H.push(c);hi=H.length;if(c==='clear')out.textContent='';else if(c==='help')say('comandos: '+Object.keys(CMD).join(', ')+', clear');else if(c.startsWith('sudo'))say('[sudo] kill e heve não estão no arquivo sudoers. Este incidente será reportado 😄');else if(c)say(CMD[c]||`${c.split(' ')[0]}: fora do roteiro. Digite help.`)}
+$('#tf').onsubmit=e=>{e.preventDefault();exec($('#ti').value);$('#ti').value=''};$$('#ch button').forEach(b=>b.onclick=()=>exec(b.textContent));
+$('#ti').onkeydown=e=>{const i=$('#ti');if(e.key==='ArrowUp'&&hi>0){i.value=H[--hi];e.preventDefault()}else if(e.key==='ArrowDown'){hi=Math.min(hi+1,H.length);i.value=H[hi]||''}else if(e.key==='Tab'){e.preventDefault();const m=Object.keys(CMD).find(k=>i.value&&k.startsWith(i.value));if(m)i.value=m}};
+/* quiz */
+const Q=[['Qual escalonador é o padrão para tarefas normais desde o kernel 6.6?',['CFS','EEVDF','O(1)'],1],['No x86-64 com paginação de 4 níveis, quantos bits tem o endereço virtual?',['32','48','64'],1],['Em que estado o processo ignora sinais enquanto espera E/S crítica?',['S','D','T'],1],['Qual é o modo padrão de journaling do ext4?',['data=journal','data=ordered','data=writeback'],1],['Em ext4, qual modo do Timeshift se aplica?',['BTRFS','RSYNC','Nenhum'],1],['Qual porta TCP o Warpinator usa nas transferências?',['22','42000','8080'],1],['Qual faixa de vm.swappiness vale na série 6.14?',['0 a 100','0 a 200','1 a 60'],1],['Qual alocador de slabs resta a partir do kernel 6.8?',['SLAB','SLOB','SLUB'],2],['Quem entrega o kernel 6.14 ao Mint 22.3?',['Compilação própria','HWE do Ubuntu','Debian'],1]];
+let qi=0,sc=0;function qr(){const z=$('#qz');if(qi>=Q.length){if(sc===Q.length)boom();z.innerHTML=`<b>Resultado: ${sc}/${Q.length} ${sc===Q.length?'🏆 Mestre do Mint!':'🌱'}</b><br><button class="p" onclick="qi=0;sc=0;qr()">Refazer</button>`;return}
+const [t,o,a]=Q[qi];z.innerHTML=`<b>${qi+1}/${Q.length} · ${t}</b>`+o.map((x,i)=>`<button data-i="${i}">${x}</button>`).join('');
+z.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===a;b.classList.add(ok?'ok':'no');if(ok)sc++;z.querySelectorAll('button').forEach(x=>x.disabled=true);setTimeout(()=>{qi++;qr()},900)})}qr();
+/* efeitos */
+function boom(){const W=['sudo apt update','fork()','kill -9','task_struct','vruntime','EEVDF','page fault','0x7F3A5C12','chmod 755','ext4','VFS','inode','kill@mint','heve@mint','kill + heve','Zena'];for(let i=0;i<48;i++){const e=document.createElement('i');e.textContent=W[i%W.length];e.style.cssText=`position:fixed;top:-30px;left:${Math.random()*88}vw;font:700 ${12+Math.random()*6}px JetBrains Mono,monospace;color:var(--mint);text-shadow:0 0 8px var(--mint);white-space:nowrap;z-index:50;pointer-events:none;animation:fl ${2+Math.random()*2}s ease-in forwards`;document.body.appendChild(e);setTimeout(()=>e.remove(),4500)}}
+(()=>{const c=$('#bg'),x=c.getContext('2d'),ch='01$#/{}<>mint';let w,h,dr;const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight;dr=Array.from({length:Math.ceil(w/22)},()=>Math.random()*h/18)};rs();addEventListener('resize',rs);
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+setInterval(()=>{const cs=getComputedStyle(root);x.globalAlpha=.12;x.fillStyle=cs.getPropertyValue('--bg');x.fillRect(0,0,w,h);x.globalAlpha=1;x.fillStyle=cs.getPropertyValue('--mint');x.font='14px JetBrains Mono,monospace';dr.forEach((y,i)=>{x.fillText(ch[Math.random()*ch.length|0],i*22,y*18);dr[i]=y*18>h&&Math.random()>.975?0:y+1})},70)})();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});$$('section h2,section .lead,.card').forEach(e=>{e.classList.add('rv');io.observe(e)});
+const bt=$('#boot'),L=['(clique para pular)','[  OK  ] Carregando kernel Linux 6.14','[  OK  ] Montando / (ext4)','[  OK  ] Iniciando Cinnamon Desktop','[  OK  ] Bem-vindo ao Linux Mint 22.3 “Zena”'];let bi=0;const off=()=>bt.classList.add('off');bt.onclick=off;
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)off();else{const t=setInterval(()=>{bt.textContent+=L[bi++]+'\n';if(bi>=L.length){clearInterval(t);setTimeout(off,700)}},420)}
+</script>
+</body>
+</html>
